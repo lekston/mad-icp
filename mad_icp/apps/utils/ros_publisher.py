@@ -41,7 +41,9 @@ class Ros1Publisher:
         rospy.signal_shutdown("Shutting down MAD-ICP ROS publisher")
         rospy.sleep(1)
 
-    def _prepare_cloud_msg(self, ts: np.float64, points: VectorEigen3d) -> PointCloud2:
+    def _prepare_cloud_msg(
+            self, ts: np.float64, points: VectorEigen3d, output_transform: np.ndarray | None = None
+        ) -> PointCloud2:
         msg = PointCloud2()
         header = Header()
         header.stamp = rospy.Time(secs=int(ts // 1e9), nsecs=int(ts) % 1e9)
@@ -50,6 +52,8 @@ class Ros1Publisher:
 
         # Convert VectorEigen3d to numpy array
         points = np.asarray(points)
+        if output_transform is not None:
+            points = output_transform * points
 
         # Set basic point cloud parameters
         msg.height = 1  # unordered point cloud
@@ -72,16 +76,18 @@ class Ros1Publisher:
             self,
             ts: np.float64,
             current_leaves: VectorEigen3d,
+            output_transform: np.ndarray | None = None,
         ):
-        msg = self._prepare_cloud_msg(ts, current_leaves)
+        msg = self._prepare_cloud_msg(ts, current_leaves, output_transform)
         self.cloud_current_pub.publish(msg)
 
     def publish_complete_cloud(
             self,
             ts: np.float64,
             model_leaves: VectorEigen3d,
+            output_transform: np.ndarray | None = None,
         ):
-        msg = self._prepare_cloud_msg(ts, model_leaves)
+        msg = self._prepare_cloud_msg(ts, model_leaves, output_transform)
         self.cloud_complete_pub.publish(msg)
 
     def publish_imu(self, ts: np.float64, base_to_world: np.ndarray):

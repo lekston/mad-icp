@@ -142,7 +142,9 @@ def main(data_path: Annotated[
     if reader_type in [InputDataInterface.ros1, InputDataInterface.ros2, InputDataInterface.mcap]:
         topic = data_cf["rosbag_topic"]
     lidar_to_base = np.array(data_cf["lidar_to_base"])
-
+    cloud_transform = None
+    if "cloud_transform" in data_cf.keys():
+        cloud_transform = np.array(data_cf["cloud_transform"])
 
     console.print("[green] Parsing mad-icp parameters")
     if mad_icp_params.is_file():
@@ -204,14 +206,14 @@ def main(data_path: Annotated[
             if publisher is not None:
                 t_start = datetime.now()
                 publisher.publish_imu(ts, base_to_world)
-                publisher.publish_current_cloud(ts, current_leaves)
+                publisher.publish_current_cloud(ts, current_leaves, cloud_transform)
 
                 if pipeline.isMapUpdated():
                     model_leaves = pipeline.modelLeaves()
                     kf_pose = pipeline.keyframePose()
                     print(f"MAP UPDATED: {[len(x) for x in [current_leaves, model_leaves]]}")
                     print(f"kf_pose:\n{kf_pose}")
-                    publisher.publish_complete_cloud(ts, model_leaves)
+                    publisher.publish_complete_cloud(ts, model_leaves, cloud_transform)
 
                 t_end = datetime.now()
                 t_delta = t_end - t_start
